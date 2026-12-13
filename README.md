@@ -22,6 +22,7 @@
 | **设置菜单触摸无效** | `settingsMenuCtrl()` 完全没有触摸处理 | `settings.c` — 新增触摸命中：点顶部状态栏关闭、点选项行选中并激活 |
 | **列表滚动不跟手 / 惯性失效** | 三个缺陷叠加：① 松手帧被 `!touch_pressed` 提前 return，惯性代码永不触发；② 滚动方向与实际相反；③ 速度用「总拖动时长」而非每帧增量计算，惯性值趋近 0；④ 整数截断导致慢速拖动不动 | `browser.c` — 重写滚动算法：浮点余量累积、逐帧测速并平滑、正确方向与阻尼、修正松手判定 |
 | **容量显示「可用」的「用」字缺字变横杠** | `storage_string[32]` 缓冲区太小，大容量卡上 `ux0: xx/xxx GB 可用` 超过 32 字节，UTF-8 的「用」被 `\0` 截断成残缺字节 | `main.c` — 缓冲区扩大到 64 字节 |
+| **新装/无字库设备大量中文变横杠** | `loadTheme()` 只从 `ux0:VitaShell/theme/<主题名>/font.pgf` 读取自定义字体；而内嵌的完整中文字库 `resources/default/font.pgf` ①没被 CMake 打包进 VPK（`*.pgf` 不在 glob 里）、②没写入 `default_files` 部署表。缺字体时回退系统字体，非中文系统缺字→横杠 | `CMakeLists.txt` — glob 加入 `*.pgf`；`init.c` — 内嵌并部署 `font.pgf` 到 Default/Electron 主题目录 |
 | **版本号** | — | `main.h`、`CMakeLists.txt`、`template.xml`、`_update_release.sh` 统一升级为 2.17 |
 
 ### v2.16 汉化基础

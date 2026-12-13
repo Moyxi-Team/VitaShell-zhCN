@@ -11,6 +11,7 @@
 
 ### Display Fix
 - **Free-space label truncation**: `storage_string[32]` overflowed on large cards and cut the UTF-8 `可/用` label into a stray dash; buffer enlarged to 64 bytes (`main.c`).
+- **Missing CJK glyphs on fresh installs**: `loadTheme()` only reads a custom font from `ux0:VitaShell/theme/<theme>/font.pgf`, but the bundled full CJK font (`resources/default/font.pgf`) was neither packaged into the VPK (`*.pgf` missing from the CMake glob) nor added to `installDefaultFiles()`. Devices without an existing font fell back to the system font, which lacks many CJK glyphs on non-Chinese systems, rendering them as dashes. Fixed by packaging `*.pgf` (`CMakeLists.txt`) and deploying the embedded font to the Default/Electron theme folders (`init.c`), so a VPK-only install now renders Simplified AND Traditional Chinese correctly.
 
 ### Traditional Chinese Localization
 - **Complete traditional table** (`l10n/chinese_t.txt`, `resources/chinese_t.txt`): the upstream/old table had only 180 keys, so switching to Chinese (Trad) fell back to English in most of the UI. Rebuilt on a 763-key community traditional table and filled in the 44 missing v2.15/2.16 keys (simplified→traditional conversion with variant-character fixes). Now **807 keys**, identical key set to the simplified table, no empty entries, no English residue.
