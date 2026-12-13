@@ -164,10 +164,20 @@ static int textReadLine(char *buffer, int offset, int size, char *line) {
     if (ch == '\t') {
       ch_width = TAB_SIZE * font_size_cache[' '];
     } else {
-      ch_width = font_size_cache[(int)ch];
-      if (ch_width == 0) {
+      unsigned char uch = (unsigned char)ch;
+
+      // Keep UTF-8 multibyte sequences intact. An isolated byte >= 0x80 is
+      // not valid UTF-8, so libvita2d may report a zero width for it; the
+      // old "invalid character" replacement below would turn it into a
+      // space and break every 3-byte CJK character into stray high bytes.
+      // The renderer (vita2d_pgf_draw_text) decodes UTF-8 itself.
+      ch_width = font_size_cache[uch];
+      if (uch >= 0x80) {
+        if (ch_width == 0)
+          ch_width = font_size_cache[' '];
+      } else if (ch_width == 0) {
         ch = ' '; // Change invalid characters to space
-        ch_width = font_size_cache[(int)ch];
+        ch_width = font_size_cache[' '];
       }
     }
 

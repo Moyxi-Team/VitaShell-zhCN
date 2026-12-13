@@ -379,18 +379,21 @@ void loadTheme() {
   // viewer could display Chinese on some older VitaShell builds.
   // Give these bytes a small non-zero width so the full UTF-8 sequence is
   // preserved and passed to vita2d_pgf_draw_text(), which decodes UTF-8.
-  if (font_size_cache[0x80] == 0) {
-    // One CJK glyph is 3 UTF-8 bytes; divide by 3 so the accumulated line
-    // width used for wrapping stays close to the real glyph width.
-    int cjk_byte_width = (int)pgf_text_width("中") / 3;
-    if (cjk_byte_width < 1)
-      cjk_byte_width = font_size_cache[' '];
-    if (cjk_byte_width < 1)
-      cjk_byte_width = 1;
+  // One CJK glyph is 3 UTF-8 bytes; divide by 3 so the accumulated line
+  // width used for wrapping stays close to the real glyph width.
+  int cjk_byte_width = (int)pgf_text_width("中") / 3;
+  if (cjk_byte_width < 1)
+    cjk_byte_width = font_size_cache[' '];
+  if (cjk_byte_width < 1)
+    cjk_byte_width = 1;
 
-    for (i = 0x80; i < 256; i++) {
-      if (font_size_cache[i] == 0)
-        font_size_cache[i] = cjk_byte_width;
-    }
+  // NOTE: do not gate this on a single probe byte such as 0x80. libvita2d
+  // can return a non-zero width for SOME isolated high bytes (missing-glyph
+  // metrics) and 0 for others. Mixed widths break a 3-byte UTF-8 sequence
+  // into stray high bytes, which the renderer draws as underscores. Every
+  // high byte must be non-zero so the whole sequence is preserved.
+  for (i = 0x80; i < 256; i++) {
+    if (font_size_cache[i] == 0)
+      font_size_cache[i] = cjk_byte_width;
   }
 }
