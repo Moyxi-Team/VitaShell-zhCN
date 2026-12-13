@@ -1,16 +1,30 @@
-# VitaShell 2.16 简体中文汉化版
+# VitaShell 2.17 简体中文汉化版
 
 [![Build VitaShell VPK](https://github.com/Moyxi-Team/VitaShell-zhCN/actions/workflows/build.yml/badge.svg)](https://github.com/Moyxi-Team/VitaShell-zhCN/actions/workflows/build.yml)
 
 > [English README](README.en.md) ｜ 维护：Moyxi-Team ｜ 仓库：<https://github.com/Moyxi-Team/VitaShell-zhCN>
 
-本项目基于 **theheroGAC 的非官方 VitaShell 2.16**（官方 2.02 早已停更）整理的**简体中文完整汉化版**，并提供 GitHub Actions 自动构建，直接产出可安装的 `VitaShell.vpk`。
+本项目基于 **theheroGAC 的非官方 VitaShell 2.16**（官方 2.02 早已停更）整理的**简体中文完整汉化版**，并在其基础上修复了触摸与显示问题，版本号升为 **2.17**。提供 GitHub Actions 自动构建，直接产出可安装的 `VitaShell.vpk`。
 
 **下载**：优先到 [Releases](https://github.com/Moyxi-Team/VitaShell-zhCN/releases) 拿现成 VPK；也可从 Actions 最新成功构建的 Artifacts 中取 `VitaShell-zhCN-vpk`。
 
 ---
 
 ## 一、这个版本做了什么
+
+### v2.17（本次更新）修复触摸与显示问题
+
+在 2.16 汉化版基础上，修复了上游遗留及汉化引入的若干问题：
+
+| 问题 | 根因 | 修复文件 |
+| --- | --- | --- |
+| **触摸无法关闭上下文菜单** | 关闭菜单的触摸判断写在 `fileBrowserMenuCtrl()` 里，但主循环在菜单打开时只调用 `contextMenuCtrl()`，那段代码是死代码，永远不执行 | `context_menu.c` — 在 `contextMenuCtrl()` 中实现触摸关闭与触摸选择菜单项（含「More」子菜单命中判定） |
+| **设置菜单触摸无效** | `settingsMenuCtrl()` 完全没有触摸处理 | `settings.c` — 新增触摸命中：点顶部状态栏关闭、点选项行选中并激活 |
+| **列表滚动不跟手 / 惯性失效** | 三个缺陷叠加：① 松手帧被 `!touch_pressed` 提前 return，惯性代码永不触发；② 滚动方向与实际相反；③ 速度用「总拖动时长」而非每帧增量计算，惯性值趋近 0；④ 整数截断导致慢速拖动不动 | `browser.c` — 重写滚动算法：浮点余量累积、逐帧测速并平滑、正确方向与阻尼、修正松手判定 |
+| **容量显示「可用」的「用」字缺字变横杠** | `storage_string[32]` 缓冲区太小，大容量卡上 `ux0: xx/xxx GB 可用` 超过 32 字节，UTF-8 的「用」被 `\0` 截断成残缺字节 | `main.c` — 缓冲区扩大到 64 字节 |
+| **版本号** | — | `main.h`、`CMakeLists.txt`、`template.xml`、`_update_release.sh` 统一升级为 2.17 |
+
+### v2.16 汉化基础
 
 官方与常见分发包的简体中文翻译只覆盖部分界面，缺键会回落到英文；另有大量提示语直接写死在 C 代码里，压根不随语言切换。本版本做了三类改动：
 
@@ -22,10 +36,10 @@
 
 上游 2.16 的功能特性（完整触摸屏操作、OTG 支持修复、平滑滚动等）全部保留，未删减功能。
 
-## 二、功能特性（来自上游 2.16）
+## 二、功能特性（来自上游 2.16，2.17 修复触摸）
 
-- **完整触摸屏支持**：仅前置触摸面板，精确点选、拖动惯性滚动、双击直接打开、右侧双击呼出上下文菜单、设置中可开关触摸
-- **滚动优化**：无抖动无回弹，可完整滚到列表首尾
+- **完整触摸屏支持**：仅前置触摸面板，精确点选、拖动惯性滚动、双击直接打开、右侧双击呼出上下文菜单、点击菜单项与空白处关闭菜单、设置中可开关触摸
+- **滚动优化（2.17 修复）**：跟手滚动、惯性衰减正常、可完整滚到列表首尾，修正了上游滚动方向反、慢速拖动无响应、惯性不触发的问题
 - **OTG 支持修复**：任意 OTG 线缆可用（内核模块将 0x700 功率档降到 0x200）
 - 文件管理器、VPK/ZIP 安装、内置 FTP、文本/十六进制编辑器、图片查看、音频播放、QR 扫描等原有功能
 
@@ -116,6 +130,7 @@ error: too many arguments to function '(SceUID (*)(void))cur->old'; expected 0, 
 - 少数由第三方库直接输出的报错文本仍为英文（解压库、QR 库内部信息），这部分不走语言表
 - PS TV 的 USB 挂载流程未做完整回归测试
 - 触摸相关操作建议真机验证，模拟器表现可能不同
+- 上游原版 2.16 自带的 `chinese_s.txt` 仅 193 键，缺 35 个 2.15/2.16 新增键（字体大小、触摸开关、焦点颜色、音频循环等），会回落英文；本仓库内嵌的 807 键完整表已覆盖这些键，装本 VPK 不会出现该问题。若你曾在机器上单独放过来历不明的 `chinese_s.txt`，请让其被内嵌表强制同步（见第四节），或手动删除后重启
 
 ## 九、致谢
 

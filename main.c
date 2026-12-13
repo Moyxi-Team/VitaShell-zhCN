@@ -192,10 +192,12 @@ void drawShellInfo(const char *path) {
     
     uint64_t free_size = 0, max_size = 0;
     if (getPartitionFreeSpace(current_device, &free_size, &max_size) >= 0 && max_size > 0) {
-      char storage_string[32];
+      // 64 bytes: "可用" 是 6 字节 UTF-8，旧版 32 字节缓冲会在大容量卡上
+      // 截断第二个汉字，渲染成横杠/缺字。
+      char storage_string[64];
       char free_string[16];
       getSizeString(free_string, free_size);
-      
+
       char total_string[16];
       getSizeString(total_string, max_size);
       snprintf(storage_string, sizeof(storage_string), "%s: %s/%s %s",

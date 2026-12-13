@@ -1,15 +1,20 @@
-﻿# VitaShell (Unofficial Version 2.16)
+﻿# VitaShell (Unofficial Version 2.17, zhCN)
 
-> 简体中文说明请见 [README.md](README.md)。This repository is a full Simplified Chinese localization of VitaShell 2.16, maintained by Moyxi-Team.
-
-> **简体中文说明请见 [README.zh-CN.md](README.zh-CN.md)** ｜ This repo is a full Simplified Chinese localization of VitaShell 2.16, maintained by Moyxi-Team.
+> 简体中文说明请见 [README.md](README.md)。This is a Simplified Chinese localization of VitaShell 2.16 (mod by theheroGAC) with touch and display fixes, versioned as 2.17, maintained by Moyxi-Team.
 
 **⚠️ IMPORTANT: This is an unofficial version of VitaShell modified by theheroGAC**
 
 VitaShell is an alternative replacement of the PS Vita's LiveArea. It offers you a file manager, package installer, built-in FTP and much more.
 This homebrew was an entry of the Revitalize PS Vita homebrew competition and won the first prize. HENkaku's molecularShell is also based on VitaShell.
 
-## 🚀 What's New in Version 2.16 (Unofficial)
+## 🔧 What's New in Version 2.17 (zhCN)
+
+- **Touch menu close fixed**: touch handling moved into `contextMenuCtrl()` (the old close logic in `fileBrowserMenuCtrl()` was unreachable dead code); the settings menu now supports touch as well.
+- **List scrolling rewritten**: correct direction, working inertia, per-frame smoothed velocity, and smooth slow drags (see CHANGELOG.md).
+- **Free-space label fix**: enlarged `storage_string` to 64 bytes so the UTF-8 `可用` label is no longer truncated into a dash on large cards.
+- Version bumped to 2.17; full 807-key Simplified Chinese table retained.
+
+## 🚀 Features from Upstream 2.16 (Unofficial)
 
 ### 🎮 Complete Touch Screen Support
 - **Front touch panel only** (touch screen exclusively)

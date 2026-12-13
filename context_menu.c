@@ -156,6 +156,66 @@ void contextMenuCtrl() {
   if (!cur_ctx)
     return;
 
+  // Touch support: handled here because the main loop only calls
+  // contextMenuCtrl() while a context menu is open (the touch code that used
+  // to live in fileBrowserMenuCtrl() was therefore unreachable dead code).
+  if (vitashell_config.enable_touch && touch_pressed && !touch_was_pressed) {
+    ContextMenu *visible_ctx = cur_ctx;
+    if (visible_ctx->parent)
+      visible_ctx = visible_ctx->parent;  // left-hand (parent) panel
+
+    float menu_left = SCREEN_WIDTH - ctx_cur_menu_width;
+
+    // A "More" submenu is drawn to the right of the parent panel.
+    int has_sub = (cur_ctx != visible_ctx &&
+                   ctx_menu_mode == CONTEXT_MENU_MORE_OPENED);
+    float sub_left = menu_left + visible_ctx->max_width;
+
+    // Decide which panel was tapped.
+    ContextMenu *target_ctx = visible_ctx;
+    if (has_sub && touch_x >= sub_left)
+      target_ctx = cur_ctx;  // right-hand submenu
+
+    // The tap must be horizontally inside the chosen panel. Taps on the left
+    // (file list) area must always close the menu, never activate a row.
+    int inside_panel;
+    if (target_ctx == visible_ctx)
+      inside_panel = (touch_x >= menu_left &&
+                      touch_x <= menu_left + visible_ctx->max_width);
+    else
+      inside_panel = (touch_x >= sub_left && touch_x <= SCREEN_WIDTH);
+    if (!inside_panel) {
+      ctx_menu_mode = CONTEXT_MENU_CLOSING;
+      return;
+    }
+
+    int hit = -1;
+    int i;
+    for (i = 0; i < target_ctx->n_entries; i++) {
+      if (target_ctx->entries[i].visibility != CTX_VISIBLE)
+        continue;
+      float row_y = START_Y + (target_ctx->entries[i].pos * FONT_Y_SPACE);
+      if (touch_y >= row_y && touch_y < row_y + FONT_Y_SPACE) {
+        hit = i;
+        break;
+      }
+    }
+
+    if (hit >= 0) {
+      target_ctx->sel = hit;
+      // Single tap selects and activates the entry, mirroring PAD_ENTER.
+      if (target_ctx->callback &&
+          (ctx_menu_mode == CONTEXT_MENU_OPENED ||
+           ctx_menu_mode == CONTEXT_MENU_MORE_OPENED))
+        ctx_menu_mode = target_ctx->callback(target_ctx->sel, target_ctx->context);
+      return;
+    }
+
+    // Tap outside the panel, on empty space, or above/below the list closes it.
+    ctx_menu_mode = CONTEXT_MENU_CLOSING;
+    return;
+  }
+
   if (hold_pad[PAD_UP] || hold2_pad[PAD_LEFT_ANALOG_UP]) {
     if (ctx_menu_mode == CONTEXT_MENU_OPENED || ctx_menu_mode == CONTEXT_MENU_MORE_OPENED) {
       int i;

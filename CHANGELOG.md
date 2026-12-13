@@ -1,3 +1,23 @@
+# VitaShell 2.17 (zhCN by Moyxi-Team)
+
+## What's New in 2.17
+
+基于 2.16 简体中文汉化版，修复上游遗留及汉化引入的触摸与显示问题。
+
+### Touch Fixes
+- **Context menu touch close**: Touch handling moved into `contextMenuCtrl()` — the old close logic lived in `fileBrowserMenuCtrl()` and was unreachable dead code while a menu was open. Tapping a menu row now selects/activates it (incl. "More" submenu); tapping outside closes it.
+- **Settings menu touch**: `settingsMenuCtrl()` now handles touch — tap the top status bar to close, tap an option row to select and activate it.
+- **List scrolling rewritten** (`browser.c`): fixed reversed scroll direction; the release frame no longer early-returns so inertia actually fires; per-frame velocity with exponential smoothing replaces the broken total-duration calculation; fractional remainder accumulation fixes unresponsive slow drags; momentum uses proper damping with bounds checks.
+
+### Display Fix
+- **Free-space label truncation**: `storage_string[32]` overflowed on large cards and cut the UTF-8 `可/用` label into a stray dash; buffer enlarged to 64 bytes (`main.c`).
+
+### Housekeeping
+- Version bumped to 2.17 across `main.h`, `CMakeLists.txt`, LiveArea `template.xml` and `_update_release.sh`.
+- Documentation updated to describe the fixes and the upstream 193-key Chinese table limitation.
+
+---
+
 # VitaShell 2.15 (mod by theheroGAC)
 
 ## What's New in 2.15

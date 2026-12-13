@@ -647,7 +647,63 @@ void settingsDisagree() {
   agreement = SETTINGS_AGREEMENT_DISAGREE;
 }
 
+// Map a touch position to a settings option row. Mirrors the layout math in
+// drawSettingsMenu() so the hit region matches what is actually on screen.
+// Returns 1 and writes entry/option indices on a hit, 0 otherwise.
+static int settingsTouchHit(int *out_entry, int *out_option) {
+  if (settings_menu.status != SETTINGS_MENU_OPENED)
+    return 0;
+
+  float y = SCREEN_HEIGHT - settings_menu.cur_pos + START_Y;
+
+  // Recompute total height the same way drawSettingsMenu() does.
+  float total_menu_height = 0;
+  for (int i = 0; i < n_settings_entries; i++) {
+    total_menu_height += FONT_Y_SPACE * 1.2f;
+    for (int j = 0; j < settings_menu_entries[i].n_options; j++)
+      total_menu_height += FONT_Y_SPACE;
+    total_menu_height += FONT_Y_SPACE;
+  }
+  int needs_scrolling = (total_menu_height > (SCREEN_HEIGHT - START_Y - 50.0f));
+  if (needs_scrolling)
+    y -= settings_scroll_pos * FONT_Y_SPACE;
+
+  for (int i = 0; i < n_settings_entries; i++) {
+    y += FONT_Y_SPACE * 1.2f;  // skip section title
+    int visible_count = 0;
+    for (int j = 0; j < settings_menu_entries[i].n_options; j++) {
+      visible_count++;
+      int current_visible_index = visible_count - 1;
+      if (touch_y >= y && touch_y < y + FONT_Y_SPACE) {
+        *out_entry = i;
+        *out_option = current_visible_index;
+        return 1;
+      }
+      y += FONT_Y_SPACE;
+    }
+    y += FONT_Y_SPACE;  // trailing space after section
+  }
+  return 0;
+}
+
 void settingsMenuCtrl() {
+  // Touch support: tap the top status-bar area to close, tap an option row to
+  // select and activate it. Like the context menu, this must live here because
+  // the main loop only calls settingsMenuCtrl() while the menu is open.
+  int touch_activate = 0;
+  if (vitashell_config.enable_touch && touch_pressed && !touch_was_pressed) {
+    if (touch_y < START_Y) {
+      closeSettingsMenu();
+      return;
+    }
+    int ent = 0, opt = 0;
+    if (settingsTouchHit(&ent, &opt)) {
+      settings_menu.entry_sel = ent;
+      settings_menu.option_sel = opt;
+      touch_activate = 1;
+    }
+  }
+
   // Safety checks for menu bounds
   if (settings_menu.entry_sel < 0 || settings_menu.entry_sel >= n_settings_entries) {
     settings_menu.entry_sel = 0;
@@ -683,7 +739,7 @@ void settingsMenuCtrl() {
   }
 
   // Change options - all visible options are interactable
-  if (pressed_pad[PAD_ENTER] || pressed_pad[PAD_LEFT] || pressed_pad[PAD_RIGHT]) {
+  if (pressed_pad[PAD_ENTER] || pressed_pad[PAD_LEFT] || pressed_pad[PAD_RIGHT] || touch_activate) {
     changed = 1;
 
     switch (option->type) {

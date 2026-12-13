@@ -82,6 +82,9 @@ SceInt64 time_last_recent_files, time_last_bookmarks;
 static SceUInt64 touch_hold_start_time = 0;
 static int touch_held_for_context_menu = 0;
 static int touch_navigation_enabled = 1;
+// Smooth scrolling state (local to the file browser)
+static float touch_scroll_remainder = 0.0f;   // carries fractional line steps
+static SceUInt64 touch_last_move_time = 0;    // timestamp of previous move sample
 
 static void fileBrowserHandleSymlink(FileListEntry* file_entry);
 static void fileBrowserHandleFolder(FileListEntry* file_entry);
@@ -551,146 +554,91 @@ static int isDoubleTapOnRightSide(float x, float y) {
   return 0;
 }
 
+// Move the file list view by a number of rows. Positive lines scroll toward
+// the end of the list, negative lines scroll toward the beginning.
+static void touchScrollByLines(int lines) {
+  if (file_list.length <= 0 || lines == 0)
+    return;
+
+  int max_base = file_list.length - MAX_ENTRIES;
+  if (max_base < 0) max_base = 0;
+
+  base_pos += lines;
+  if (base_pos < 0) base_pos = 0;
+  if (base_pos > max_base) base_pos = max_base;
+
+  // Keep the highlighted row within the visible page.
+  int visible = file_list.length - base_pos;
+  if (visible > MAX_ENTRIES) visible = MAX_ENTRIES;
+  if (visible < 1) visible = 1;
+  if (rel_pos >= visible) rel_pos = visible - 1;
+  if (rel_pos < 0) rel_pos = 0;
+
+  scroll_count = 0;
+}
+
 static void handleTouchScrolling() {
-  if (!vitashell_config.enable_touch || !touch_pressed)
+  // NOTE: do NOT early-return on !touch_pressed. The release frame
+  // (touch_pressed == 0, touch_was_pressed == 1) is required to apply momentum.
+  if (!vitashell_config.enable_touch)
     return;
 
   SceUInt64 current_time = sceKernelGetSystemTimeWide();
 
-  // Start drag mode
+  // Beginning of a new touch inside the file list.
   if (!touch_drag_mode && touch_pressed && !touch_was_pressed) {
     if (touch_y >= FILE_LIST_START_Y && touch_y < FILE_LIST_END_Y) {
       touch_drag_mode = 1;
       touch_drag_start_y = touch_y;
-      touch_drag_start_time = current_time;
+      touch_last_move_time = current_time;
       touch_scroll_velocity = 0.0f;
+      touch_scroll_remainder = 0.0f;
     }
   }
 
-  // Handle dragging
+  // Finger is down: translate finger movement into row movement.
   if (touch_drag_mode && touch_pressed) {
-    float delta_y = touch_y - touch_drag_start_y;
+    float delta_y = touch_y - touch_drag_start_y;  // movement since last sample
+    SceUInt64 dt = current_time - touch_last_move_time;
 
-    // If moved more than threshold, start scrolling
-    if (fabs(delta_y) > 5.0f) { // Reduced threshold for smoother scrolling
-      // Calculate scroll amount with smoother scaling
-      float scroll_factor = 2.0f; // Adjust this factor for sensitivity
-      float scroll_amount = delta_y * scroll_factor / FONT_Y_SPACE;
-
-      // Apply scrolling with improved algorithm
-      int scroll_direction = (delta_y > 0) ? -1 : 1;
-      int scroll_steps = (int)fabs(scroll_amount);
-
-      // Smooth scrolling - apply all steps at once for better performance
-      if (scroll_steps > 0) {
-        int new_rel_pos = rel_pos;
-        int new_base_pos = base_pos;
-
-        if (scroll_direction > 0) { // Scrolling up
-          new_rel_pos = rel_pos - scroll_steps;
-          while (new_rel_pos < 0) {
-            new_rel_pos += MAX_ENTRIES;
-            new_base_pos--;
-          }
-          if (new_base_pos < 0) new_base_pos = 0;
-          if (new_rel_pos < 0) new_rel_pos = 0;
-        } else { // Scrolling down
-          new_rel_pos = rel_pos + scroll_steps;
-          int max_scroll_pos = file_list.length - 1;
-
-          // Handle page boundaries
-          while (new_rel_pos >= MAX_ENTRIES && (new_base_pos + MAX_ENTRIES) <= max_scroll_pos) {
-            new_rel_pos -= MAX_ENTRIES;
-            new_base_pos++;
-          }
-
-          // Ensure we don't go beyond the end of the list
-          int max_possible_base = max_scroll_pos - (MAX_ENTRIES - 1);
-          if (max_possible_base < 0) max_possible_base = 0;
-
-          if (new_base_pos > max_possible_base) {
-            new_base_pos = max_possible_base;
-            new_rel_pos = max_scroll_pos - new_base_pos;
-          }
-
-          // Final safety check
-          if ((new_base_pos + new_rel_pos) > max_scroll_pos) {
-            new_rel_pos = max_scroll_pos - new_base_pos;
-          }
-        }
-
-        // Apply new positions if valid
-        if (new_base_pos >= 0 && new_rel_pos >= 0 &&
-            (new_base_pos + new_rel_pos) < file_list.length) {
-          rel_pos = new_rel_pos;
-          base_pos = new_base_pos;
-        }
-
-        touch_drag_start_y = touch_y;
-        scroll_count = 0;
+    if (fabsf(delta_y) > 0.0f) {
+      // Finger moves up (delta_y < 0) -> scroll toward end -> lines > 0.
+      // Accumulate fractional rows so slow drags still scroll smoothly.
+      touch_scroll_remainder += (-delta_y) / FONT_Y_SPACE;
+      int lines = (int)touch_scroll_remainder;
+      if (lines != 0) {
+        touchScrollByLines(lines);
+        touch_scroll_remainder -= (float)lines;
       }
 
-      // Calculate velocity for momentum scrolling
-      SceUInt64 time_delta = current_time - touch_drag_start_time;
-      if (time_delta > 0) {
-        touch_scroll_velocity = delta_y / (float)time_delta;
+      // Instantaneous speed in rows per microsecond, exponentially smoothed.
+      if (dt > 0 && dt < 100000) {
+        float inst = (-delta_y) / FONT_Y_SPACE / (float)dt;
+        touch_scroll_velocity = touch_scroll_velocity * 0.6f + inst * 0.4f;
       }
+      touch_last_move_time = current_time;
     }
+
+    touch_drag_start_y = touch_y;  // advance sample origin every frame
   }
 
-  // End drag mode
+  // Finger lifted: apply momentum based on the last measured speed.
   if (touch_drag_mode && !touch_pressed && touch_was_pressed) {
     touch_drag_mode = 0;
 
-    // Apply improved momentum scrolling with boundary checks
-    if (fabs(touch_scroll_velocity) > 0.0005f) {
-      // Calculate momentum with better physics
-      float momentum_factor = 50000.0f; // Adjust for desired momentum strength
-      float momentum = touch_scroll_velocity * momentum_factor;
-
-      if (fabs(momentum) > 0.5f) {
-        int scroll_steps = (int)fabs(momentum);
-        int max_momentum_steps = 15; // Allow more momentum steps for smoother feel
-        int max_scroll_pos = file_list.length - 1;
-
-        for (int i = 0; i < scroll_steps && i < max_momentum_steps; i++) {
-          // Apply damping to create natural deceleration
-          float damping = 1.0f - (float)i / (float)max_momentum_steps;
-
-          if (touch_scroll_velocity > 0) { // Continue scrolling up
-            if (rel_pos > 0) {
-              rel_pos--;
-            } else if (base_pos > 0) {
-              base_pos--;
-            }
-            // If at top, stop momentum
-            if (base_pos == 0 && rel_pos == 0) break;
-          } else { // Continue scrolling down
-            int current_pos = base_pos + rel_pos;
-
-            if (current_pos < max_scroll_pos) {
-              if ((rel_pos + 1) < MAX_ENTRIES && (base_pos + rel_pos + 1) < file_list.length) {
-                rel_pos++;
-              } else if ((base_pos + rel_pos + 1) < file_list.length) {
-                base_pos++;
-                rel_pos = 0;
-              } else {
-                // At the end, stop momentum
-                break;
-              }
-            } else {
-              // Already at end, stop momentum
-              break;
-            }
-          }
-
-          // Update scroll count for visual feedback
-          scroll_count = 0;
-        }
-      }
+    // Only apply inertia if the finger was still moving at release.
+    if ((current_time - touch_last_move_time) < 80000 &&
+        fabsf(touch_scroll_velocity) > 0.00001f) {
+      float momentum = touch_scroll_velocity * 60000.0f;  // decay window (us)
+      int steps = (int)momentum;
+      const int MAX_MOMENTUM = 15;
+      if (steps > MAX_MOMENTUM) steps = MAX_MOMENTUM;
+      if (steps < -MAX_MOMENTUM) steps = -MAX_MOMENTUM;
+      touchScrollByLines(steps);
     }
 
     touch_scroll_velocity = 0.0f;
+    touch_scroll_remainder = 0.0f;
   }
 }
 
