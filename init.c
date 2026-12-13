@@ -125,10 +125,9 @@ static DefaultFile default_files[] = {
 
   DEFAULT_FILE("ux0:VitaShell/theme/theme.txt", theme_txt, 0),
 
-  // 字体说明：VPK 不含独立 font.pgf（额外文件会导致安装报 0xffffffff）。
-  // 全新设备回退系统字体时，loadSystemFonts() 已启用系统自带中文字体，
-  // 可直接显示简繁中文。若主题目录 ux0:VitaShell/theme/<主题名>/font.pgf
-  // 存在，loadTheme() 仍优先使用它，加载路径未改变。语言表继续自动部署。
+  // 注意：完整中文字库 font.pgf 不内嵌进 eboot（会让 eboot 从 3.3MB 膨胀到
+  // 8.6MB，导致部分设备安装报 0xffffffff）。请手动把 font.pgf 放到各主题的
+  // ux0:VitaShell/theme/<主题名>/ 目录；语言表仍由下面的 default_files 自动部署。
   DEFAULT_FILE("ux0:VitaShell/theme/Default/colors.txt", default_colors_txt, 1),
   DEFAULT_FILE("ux0:VitaShell/theme/Default/archive_icon.png", default_archive_icon_png, 1),
   DEFAULT_FILE("ux0:VitaShell/theme/Default/audio_icon.png", default_audio_icon_png, 1),
@@ -275,48 +274,14 @@ static int isLatinChar(unsigned int c) {
   return 0;
 }
 
-static int isChineseChar(unsigned int c) {
-  // CJK Unified Ideographs Extension A
-  if (0x3400 <= c && c <= 0x4DBF) {
-    return 1;
-  }
-
-  // CJK Unified Ideographs (contains both Simplified and Traditional Hanzi)
-  if (0x4E00 <= c && c <= 0x9FFF) {
-    return 1;
-  }
-
-  // CJK Compatibility Ideographs
-  if (0xF900 <= c && c <= 0xFAFF) {
-    return 1;
-  }
-
-  // CJK Symbols and Punctuation
-  if (0x3000 <= c && c <= 0x303F) {
-    return 1;
-  }
-
-  // Halfwidth and Fullwidth Forms
-  if (0xFF00 <= c && c <= 0xFFEF) {
-    return 1;
-  }
-
-  return 0;
-}
-
 vita2d_pgf *loadSystemFonts() {
-  // PS Vita system firmware ships with CJK fonts. Enabling the Chinese font here
-  // lets a fresh install (no custom theme font.pgf) render Simplified and
-  // Traditional Chinese instead of showing blank/tofu glyphs. The custom font in
-  // ux0:VitaShell/theme/<theme>/font.pgf still takes priority in loadTheme().
   vita2d_system_pgf_config configs[] = {
     { SCE_FONT_LANGUAGE_KOREAN, isKoreanChar },
     { SCE_FONT_LANGUAGE_LATIN, isLatinChar },
-    { SCE_FONT_LANGUAGE_CHINESE, isChineseChar },
     { SCE_FONT_LANGUAGE_DEFAULT, NULL },
   };
 
-  return vita2d_load_system_pgf(4, configs);
+  return vita2d_load_system_pgf(3, configs);
 }
 
 static void initVita2dLib() {
@@ -387,27 +352,7 @@ void installDefaultFiles() {
     memset(&stat, 0, sizeof(stat));
     if (sceIoGetstat(default_files[i].path, &stat) < 0 || (default_files[i].replace && (int)stat.st_size != default_files[i].size))
       WriteFile(default_files[i].path, default_files[i].buffer, default_files[i].size);
-  }
-
-  // Deploy the bundled CJK font from the app folder (installed as a standalone
-  // VPK file, NOT embedded in eboot to avoid the 8MB-size install failure) to
-  // the theme folder. loadTheme() only reads fonts from ux0:VitaShell/theme/<theme>/.
-  // Only copy when missing so a user's custom font is never overwritten.
-  const char *bundled_font = "ux0:app/VITASHELL/font.pgf";
-  SceIoStat font_stat;
-  memset(&font_stat, 0, sizeof(font_stat));
-  if (sceIoGetstat(bundled_font, &font_stat) >= 0) {
-    const char *theme_fonts[] = {
-      "ux0:VitaShell/theme/Default/font.pgf",
-      "ux0:VitaShell/theme/Electron/font.pgf"
-    };
-    for (i = 0; i < (int)(sizeof(theme_fonts) / sizeof(theme_fonts[0])); i++) {
-      SceIoStat dst_stat;
-      memset(&dst_stat, 0, sizeof(dst_stat));
-      if (sceIoGetstat(theme_fonts[i], &dst_stat) < 0)
-        copyPath(bundled_font, theme_fonts[i], NULL);
-    }
-  }
+  }  
 }
 
 void initVitaShell() {
