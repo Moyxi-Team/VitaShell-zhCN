@@ -34,6 +34,15 @@
 | 补齐缺失键 | `language.h` | 新增上游原本没有的键：`FREE_SPACE`、`PROCESSING`、`BATTERY_INFO_MSG`、`LOW_BATTERY_WARNING_MSG`、`AUDIO_REPEAT_ON`、`AUDIO_REPEAT_OFF` |
 | 去硬编码 | `main.c`、`io_process.c`、`settings.c`、`coredump.c` | 把写死在代码里的英文（剩余空间、处理中、电池信息、低电量警告、音频循环、QR 扫描提示、崩溃转储界面字段）改为走语言表 |
 
+### v2.17 新增：繁体中文完整化与自动部署
+
+上游及旧版汉化的繁体表 `chinese_t.txt` 严重残缺（仅 180 键），切换到繁体后大量界面回落英文。本版补齐：
+
+| 类别 | 文件 | 说明 |
+| --- | --- | --- |
+| 繁体表补全 | `l10n/chinese_t.txt`、`resources/chinese_t.txt` | 以社区繁体表（763 键）为基础，补齐缺失的 44 个 v2.15/2.16 新增键（简转繁 + 人工校正异体字），合并后共 **807 键**，与简体表键集完全一致，无空项、无英文残留 |
+| 自动部署 | `init.c` | `chinese_t.txt` 的 `replace` 由 `0` 改为 `1`；与简体一样，安装后启动时自动写入/覆盖 `ux0:/VitaShell/language/`，别人只装 VPK 也能拿到完整繁体 |
+
 上游 2.16 的功能特性（完整触摸屏操作、OTG 支持修复、平滑滚动等）全部保留，未删减功能。
 
 ## 二、功能特性（来自上游 2.16，2.17 修复触摸）
@@ -47,35 +56,40 @@
 
 1. **不要用 VitaShell 自己安装自己的 VPK**（会出现文件占用冲突）。请用 **molecularShell** 或 **ONEMenu** 安装。
 2. 若 VitaShell 已损坏无法启动，也可以直接覆盖：把 VPK 里的 `eboot.bin` 复制到 `ux0:app/VITASHELL/eboot.bin`。
-3. 安装完打开 VitaShell → **设置 → 语言** → 选 **Chinese (Simp)**，按提示重启即生效。
+3. 安装完打开 VitaShell → **设置 → 语言** → 选 **Chinese (Simp)**（简体）或 **Chinese (Trad)**（繁体），按提示重启即生效。
 
 ## 四、中文是怎么生效的（重要机制）
 
-汉化**不是**靠 VPK 里附带一个语言文件，而是：
+简体与繁体**都不靠** VPK 外部附带语言文件，而是内嵌后自动部署：
 
-- 语言表 `resources/chinese_s.txt` 在编译期被编进 `eboot.bin`，作为内部默认资源（源码 `init.c` 的 `default_files` 表）。
+- 语言表 `resources/chinese_s.txt`、`resources/chinese_t.txt` 在编译期被编进 `eboot.bin`，作为内部默认资源（源码 `init.c` 的 `default_files` 表）。
 - 每次启动时 `installDefaultFiles()` 遍历这张表：**目标文件不存在 → 从 eboot 解出写入**；**replace=1 且文件大小与内嵌资源不一致 → 强制覆盖为内嵌版本**。
-- 本版把 `chinese_s.txt` 一行的 `replace` 从 `0` 改成了 `1`，且内嵌表升级为**完整表（807 键）**：以上游官方 763 键中文表为基线（保留全部键，避免回落英文），替换其中 138 条译文、追加 44 条新增键。
+- 本版把 `chinese_s.txt` 与 `chinese_t.txt` 两行的 `replace` 都改成了 `1`，且两份内嵌表都升级为**完整表（各 807 键，键集完全一致）**：
+
+| 语言 | 文件 | 键数 | 说明 |
+| --- | --- | --- | --- |
+| 简体 | `chinese_s.txt` | 807 | 以上游 763 键中文表为基线精修，替换 138 条译文、追加 44 条新增键，无空项、无英文残留 |
+| 繁体 | `chinese_t.txt` | 807 | 以社区繁体表为基础，补齐缺失的 44 个新键（简转繁），与简体逐键对照 |
 
 由此得出实际行为：
 
 | 你的机器状态 | 装完 VPK 后 |
 | --- | --- |
-| 之前从未装过 VitaShell，或已删除 `ux0:/VitaShell/language/chinese_s.txt` | 启动即自动生成**最新内嵌完整中文语言表**，切到 Chinese (Simp) 就是完整汉化 |
-| 之前装过原版 / 旧版汉化，`ux0:/VitaShell/language/chinese_s.txt` 已存在 | 旧表大小（约 59584 字节）与内嵌完整表（57045 字节）不同，**启动时自动覆盖**为完整汉化，无需手动删除或替换 |
+| 之前从未装过 VitaShell，或已删除 `ux0:/VitaShell/language/chinese_*.txt` | 启动即自动生成**最新内嵌完整中文语言表**，切到简体/繁体都是完整汉化 |
+| 之前装过原版 / 旧版汉化，`ux0:/VitaShell/language/chinese_*.txt` 已存在 | 旧表（简体约 59584 字节 / 繁体残缺仅 180 键）与内嵌完整表大小不同，**启动时自动覆盖**为完整汉化，无需手动删除或替换 |
 
 代码层的汉化（去硬编码部分）随 `eboot.bin` 生效，不需要额外文件。
 
-> ⚠️ 唯一代价：因为采用强制同步，如果你手动修改过 `ux0:/VitaShell/language/chinese_s.txt` 且文件大小发生变化，下次启动会被还原成内嵌汉化表。想保留个人改动，请另存为其他文件名使用，或改回 `replace=0` 自行构建。
+> ⚠️ 唯一代价：因为采用强制同步，如果你手动修改过 `ux0:/VitaShell/language/chinese_s.txt` 或 `chinese_t.txt` 且文件大小发生变化，下次启动会被还原成内嵌汉化表。想保留个人改动，请另存为其他文件名使用，或改回 `replace=0` 自行构建。
 
 ## 五、常见问题：别人只安装 VPK 能体验到完整汉化吗
 
-**能，无论对方之前是否装过 VitaShell。**
+**能，简体和繁体都可以，无论对方之前是否装过 VitaShell。**
 
-- 设备上不存在 `ux0:/VitaShell/language/chinese_s.txt` → 启动时从 eboot 解出内嵌完整表，直接是完整汉化。
-- 设备上已有旧版 `chinese_s.txt`（原版安装时生成，763 键）→ 启动时因大小不一致被自动覆盖为内嵌的 807 键完整表，同样是完整汉化。
+- 设备上不存在 `ux0:/VitaShell/language/chinese_s.txt` / `chinese_t.txt` → 启动时从 eboot 解出内嵌完整表，直接是完整汉化。
+- 设备上已有旧版或残缺的 `chinese_s.txt` / `chinese_t.txt`（上游原版简体 763 键、繁体仅 180 键）→ 启动时因大小不一致被自动覆盖为内嵌的 807 键完整表，同样是完整汉化。
 
-所以对外分享时，**只发这一个 VPK 就够了**，不需要再附带 `chinese_s.txt`，也不需要教对方删文件。装完启动一次、把语言切到 Chinese (Simp) 即可。
+所以对外分享时，**只发这一个 VPK 就够了**，不需要再附带任何语言文件，也不需要教对方删文件。装完启动一次、把语言切到 Chinese (Simp) 或 Chinese (Trad) 即可。
 
 
 ## 六、自行构建

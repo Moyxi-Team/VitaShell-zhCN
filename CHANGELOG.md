@@ -12,6 +12,10 @@
 ### Display Fix
 - **Free-space label truncation**: `storage_string[32]` overflowed on large cards and cut the UTF-8 `可/用` label into a stray dash; buffer enlarged to 64 bytes (`main.c`).
 
+### Traditional Chinese Localization
+- **Complete traditional table** (`l10n/chinese_t.txt`, `resources/chinese_t.txt`): the upstream/old table had only 180 keys, so switching to Chinese (Trad) fell back to English in most of the UI. Rebuilt on a 763-key community traditional table and filled in the 44 missing v2.15/2.16 keys (simplified→traditional conversion with variant-character fixes). Now **807 keys**, identical key set to the simplified table, no empty entries, no English residue.
+- **Auto-deploy** (`init.c`): `chinese_t.txt` `replace` changed from 0 to 1, matching simplified. On launch, `installDefaultFiles()` writes/overwrites `ux0:/VitaShell/language/` for both languages, so anyone who installs just the VPK gets complete Simplified AND Traditional Chinese.
+
 ### Housekeeping
 - Version bumped to 2.17 across `main.h`, `CMakeLists.txt`, LiveArea `template.xml` and `_update_release.sh`.
 - Documentation updated to describe the fixes and the upstream 193-key Chinese table limitation.

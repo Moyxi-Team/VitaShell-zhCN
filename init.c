@@ -105,11 +105,13 @@ extern unsigned char _binary_modules_usbdevice_usbdevice_skprx_size;
 #define DEFAULT_FILE(path, name, replace) { path, (void *)&_binary_resources_##name##_start, (int)&_binary_resources_##name##_size, replace }
 
 static DefaultFile default_files[] = {
-  // 简体中文表强制同步：已装过 VitaShell 的设备若存在旧版 chinese_s.txt，
-  // 因大小与本内嵌完整表（807 键）不一致，启动时会自动覆盖为汉化版，
-  // 无需用户手动删除或替换 ux0:/VitaShell/language/chinese_s.txt。
+  // 简/繁中文表强制同步：已装过 VitaShell 的设备若存在旧版或残缺的
+  // chinese_s.txt / chinese_t.txt，因大小与本内嵌完整表（807 键）不一致，
+  // 启动时会自动覆盖为完整汉化版，无需用户手动删除或替换
+  // ux0:/VitaShell/language/ 下的文件。这样任何设备安装本 VPK 后都能
+  // 自动获得完整的简体与繁体中文翻译。
   DEFAULT_FILE("ux0:VitaShell/language/chinese_s.txt", chinese_s_txt, 1),
-  DEFAULT_FILE("ux0:VitaShell/language/chinese_t.txt", chinese_t_txt, 0),
+  DEFAULT_FILE("ux0:VitaShell/language/chinese_t.txt", chinese_t_txt, 1),
   DEFAULT_FILE("ux0:VitaShell/language/dutch.txt", dutch_txt, 0),
   DEFAULT_FILE("ux0:VitaShell/language/english_us.txt", english_us_txt, 0),
   DEFAULT_FILE("ux0:VitaShell/language/french.txt", french_txt, 0),
