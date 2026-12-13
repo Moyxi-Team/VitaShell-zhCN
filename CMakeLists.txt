@@ -227,7 +227,6 @@ vita_create_vpk(VitaShell.vpk ${VITA_TITLEID} eboot.bin
        pkg/sce_sys/livearea/contents/bg.png sce_sys/livearea/contents/bg.png
        pkg/sce_sys/livearea/contents/startup.png sce_sys/livearea/contents/startup.png
        pkg/sce_sys/livearea/contents/template.xml sce_sys/livearea/contents/template.xml
-       resources/default/font.pgf font.pgf
 )
 
 # Custom targets
