@@ -136,6 +136,7 @@ error: too many arguments to function '(SceUID (*)(void))cur->old'; expected 0, 
 
 - **TheFloW** — VitaShell 原作者
 - **theheroGAC** — 2.16 非官方版作者（触摸屏实现与多语言增强）
+- **嘉新（Moyxi）** — 本仓库 2.16 简体中文汉化与 2.17 触摸/显示修复
 - **TheRealYoti** — 代码贡献，**isage** — QR 扫描修复
 - 各语言译者与 Beta 测试者
 - **VitaSDK** 团队与所有开源贡献者

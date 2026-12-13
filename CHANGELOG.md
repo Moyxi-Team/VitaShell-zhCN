@@ -1,4 +1,4 @@
-# VitaShell 2.17 (zhCN by Moyxi-Team)
+# VitaShell 2.17 (zhCN by 嘉新)
 
 ## What's New in 2.17
 
@@ -15,6 +15,18 @@
 ### Housekeeping
 - Version bumped to 2.17 across `main.h`, `CMakeLists.txt`, LiveArea `template.xml` and `_update_release.sh`.
 - Documentation updated to describe the fixes and the upstream 193-key Chinese table limitation.
+
+---
+
+# VitaShell 2.16 (zhCN by 嘉新)
+
+简体中文完整汉化版的起始版本，基于 theheroGAC 的非官方 VitaShell 2.16。
+
+### Localization
+- **807 键完整简体中文表**：以官方 763 键中文表为基线精修，替换 138 条译文、新增 44 个键，无空项、无英文残留；`resources/chinese_s.txt` 与 `l10n/chinese_s.txt` 保持一致。
+- **补齐缺失键**：`language.h` 新增上游没有的 `FREE_SPACE`、`PROCESSING`、`BATTERY_INFO_MSG`、`LOW_BATTERY_WARNING_MSG`、`AUDIO_REPEAT_*` 等键。
+- **去硬编码**：`main.c`、`io_process.c`、`settings.c`、`coredump.c` 中写死的英文改为走语言表。
+- **强制同步**：`init.c` 中 `chinese_s.txt` 的 `replace` 由 0 改为 1，已装过 VitaShell 的设备重启即自动覆盖为完整汉化表。
 
 ---
 

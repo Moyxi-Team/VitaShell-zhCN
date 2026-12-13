@@ -139,6 +139,9 @@ mkdir build && cd build && cmake .. && cd modules/kernel && make && cd ../patch 
 * sakya for Lightmp3
 * Everybody who contributed on vitasdk
 
+### Localization & Fixes (by 嘉新 / Moyxi)
+* **嘉新 (Moyxi)** - Simplified Chinese localization for 2.16 and touch/display fixes for 2.17 in this repository
+
 ### Version 2.16 Unofficial Credits (Modified by theheroGAC)
 * **Mod Developer**: theheroGAC - Complete touch screen implementation and multilingual enhancements
 * **Touch Screen Implementation**: Full front touch panel support with advanced features
