@@ -15,7 +15,7 @@
 
 ### Traditional Chinese Localization
 - **Complete traditional table** (`l10n/chinese_t.txt`, `resources/chinese_t.txt`): the upstream/old table had only 180 keys, so switching to Chinese (Trad) fell back to English in most of the UI. Rebuilt on a 763-key community traditional table and filled in the 44 missing v2.15/2.16 keys (simplified→traditional conversion with variant-character fixes). Now **807 keys**, identical key set to the simplified table, no empty entries, no English residue.
-- **Auto-deploy** (`init.c`): `chinese_t.txt` `replace` changed from 0 to 1, matching simplified. On launch, `installDefaultFiles()` writes/overwrites `ux0:/VitaShell/language/` for both languages, so anyone who installs just the VPK gets complete Simplified AND Traditional Chinese.
+- **Auto-deploy** (`init.c`): both Simplified and Traditional are written from the embedded tables only when the file is missing (`replace=0`); existing user language files are never overwritten. Originally this used `replace=1` (size-based forced sync) but that was reverted because it destroyed custom translations.
 
 ### Housekeeping
 - Version bumped to 2.17 across `main.h`, `CMakeLists.txt`, LiveArea `template.xml` and `_update_release.sh`.
@@ -31,7 +31,7 @@
 - **807 键完整简体中文表**：以官方 763 键中文表为基线精修，替换 138 条译文、新增 44 个键，无空项、无英文残留；`resources/chinese_s.txt` 与 `l10n/chinese_s.txt` 保持一致。
 - **补齐缺失键**：`language.h` 新增上游没有的 `FREE_SPACE`、`PROCESSING`、`BATTERY_INFO_MSG`、`LOW_BATTERY_WARNING_MSG`、`AUDIO_REPEAT_*` 等键。
 - **去硬编码**：`main.c`、`io_process.c`、`settings.c`、`coredump.c` 中写死的英文改为走语言表。
-- **强制同步**：`init.c` 中 `chinese_s.txt` 的 `replace` 由 0 改为 1，已装过 VitaShell 的设备重启即自动覆盖为完整汉化表。
+- **语言表部署**：`init.c` 中 `chinese_s.txt` / `chinese_t.txt` 的 `replace` 最终为 0（早期曾设为 1 按大小强制同步，因会覆盖用户自定义翻译而撤销）；现在仅在文件不存在时写入。
 
 ---
 
