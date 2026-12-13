@@ -23,7 +23,7 @@
 | **列表滚动不跟手 / 惯性失效** | 三个缺陷叠加：① 松手帧被 `!touch_pressed` 提前 return，惯性代码永不触发；② 滚动方向与实际相反；③ 速度用「总拖动时长」而非每帧增量计算，惯性值趋近 0；④ 整数截断导致慢速拖动不动 | `browser.c` — 重写滚动算法：浮点余量累积、逐帧测速并平滑、正确方向与阻尼、修正松手判定 |
 | **容量显示「可用」的「用」字缺字变横杠** | `storage_string[32]` 缓冲区太小，大容量卡上 `ux0: xx/xxx GB 可用` 超过 32 字节，UTF-8 的「用」被 `\0` 截断成残缺字节 | `main.c` — 缓冲区扩大到 64 字节 |
 | **新装/无字库设备大量中文变横杠** | `loadTheme()` 只从 `ux0:VitaShell/theme/<主题名>/font.pgf` 读取自定义字体，缺字体时回退系统字体，非中文系统缺字→横杠 | ⚠️ 受 VPK 安装限制，`font.pgf`（3.2MB×多主题）**不内嵌**进 eboot（否则 eboot 从 3.3MB 膨胀到 8.6MB，安装报 `0xffffffff`）。请手动把 `font.pgf` 放进 `ux0:VitaShell/theme/<主题名>/` 目录；语言表仍随 VPK 自动部署 |
-| **文本 / 十六进制查看器里中文全是下划线** | `theme.c` 用单字节测宽填充 `font_size_cache[256]`；孤立高字节不是合法 UTF-8，新版 libvita2d 返回宽度 0，`text.c` 的 `textReadLine()` 便把零宽字节当非法字符换成空格，3 字节汉字被打碎后渲染成缺字下划线（老库返回非零宽度，故旧构建能显示中文） | `theme.c` — 对 `>= 0x80` 的零宽字节补一个非零兜底宽度（取 `pgf_text_width("中")/3`，折行宽度近似准确），完整 UTF-8 序列得以保留并交给 `vita2d_pgf_draw_text()` 解码；无需改 `text.c` / `hex.c` |
+| **文本 / 十六进制查看器里中文全是下划线** | `theme.c` 用单字节测宽填充 `font_size_cache[256]`；孤立高字节不是合法 UTF-8，新版 libvita2d 返回宽度 0，`text.c` 的 `textReadLine()` 便把零宽字节当非法字符换成空格，3 字节汉字被打碎后渲染成缺字下划线（老库返回非零宽度，故旧构建能显示中文） | `theme.c` — 对 `0x80..0xFF` **逐个**把零宽字节补成非零宽度（取 `pgf_text_width("中")/3`，折行宽度近似准确）；`text.c` 的 `textReadLine()` 用 `unsigned char` 索引且高字节绝不替换成空格，双保险保留完整 UTF-8 交给 `vita2d_pgf_draw_text()` 解码。注意：libvita2d 对部分孤立高字节返回非零宽度、另一些返回 0，混合宽度会把 3 字节汉字拆成孤立高字节画成多个下划线，所以不能只探测单个字节 |
 | **版本号** | — | `main.h`、`CMakeLists.txt`、`template.xml`、`_update_release.sh` 统一升级为 2.17 |
 
 ### v2.16 汉化基础
