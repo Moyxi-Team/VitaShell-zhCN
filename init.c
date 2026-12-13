@@ -352,7 +352,27 @@ void installDefaultFiles() {
     memset(&stat, 0, sizeof(stat));
     if (sceIoGetstat(default_files[i].path, &stat) < 0 || (default_files[i].replace && (int)stat.st_size != default_files[i].size))
       WriteFile(default_files[i].path, default_files[i].buffer, default_files[i].size);
-  }  
+  }
+
+  // Deploy the bundled CJK font from the app folder (installed as a standalone
+  // VPK file, NOT embedded in eboot to avoid the 8MB-size install failure) to
+  // the theme folder. loadTheme() only reads fonts from ux0:VitaShell/theme/<theme>/.
+  // Only copy when missing so a user's custom font is never overwritten.
+  const char *bundled_font = "ux0:app/VITASHELL/font.pgf";
+  SceIoStat font_stat;
+  memset(&font_stat, 0, sizeof(font_stat));
+  if (sceIoGetstat(bundled_font, &font_stat) >= 0) {
+    const char *theme_fonts[] = {
+      "ux0:VitaShell/theme/Default/font.pgf",
+      "ux0:VitaShell/theme/Electron/font.pgf"
+    };
+    for (i = 0; i < (int)(sizeof(theme_fonts) / sizeof(theme_fonts[0])); i++) {
+      SceIoStat dst_stat;
+      memset(&dst_stat, 0, sizeof(dst_stat));
+      if (sceIoGetstat(theme_fonts[i], &dst_stat) < 0)
+        copyPath(bundled_font, theme_fonts[i], NULL);
+    }
+  }
 }
 
 void initVitaShell() {
