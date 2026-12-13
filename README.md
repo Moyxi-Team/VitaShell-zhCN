@@ -23,6 +23,7 @@
 | **列表滚动不跟手 / 惯性失效** | 三个缺陷叠加：① 松手帧被 `!touch_pressed` 提前 return，惯性代码永不触发；② 滚动方向与实际相反；③ 速度用「总拖动时长」而非每帧增量计算，惯性值趋近 0；④ 整数截断导致慢速拖动不动 | `browser.c` — 重写滚动算法：浮点余量累积、逐帧测速并平滑、正确方向与阻尼、修正松手判定 |
 | **容量显示「可用」的「用」字缺字变横杠** | `storage_string[32]` 缓冲区太小，大容量卡上 `ux0: xx/xxx GB 可用` 超过 32 字节，UTF-8 的「用」被 `\0` 截断成残缺字节 | `main.c` — 缓冲区扩大到 64 字节 |
 | **新装/无字库设备大量中文变横杠** | `loadTheme()` 只从 `ux0:VitaShell/theme/<主题名>/font.pgf` 读取自定义字体，缺字体时回退系统字体，非中文系统缺字→横杠 | ⚠️ 受 VPK 安装限制，`font.pgf`（3.2MB×多主题）**不内嵌**进 eboot（否则 eboot 从 3.3MB 膨胀到 8.6MB，安装报 `0xffffffff`）。请手动把 `font.pgf` 放进 `ux0:VitaShell/theme/<主题名>/` 目录；语言表仍随 VPK 自动部署 |
+| **文本 / 十六进制查看器里中文全是下划线** | `theme.c` 用单字节测宽填充 `font_size_cache[256]`；孤立高字节不是合法 UTF-8，新版 libvita2d 返回宽度 0，`text.c` 的 `textReadLine()` 便把零宽字节当非法字符换成空格，3 字节汉字被打碎后渲染成缺字下划线（老库返回非零宽度，故旧构建能显示中文） | `theme.c` — 对 `>= 0x80` 的零宽字节补一个非零兜底宽度（取 `pgf_text_width("中")/3`，折行宽度近似准确），完整 UTF-8 序列得以保留并交给 `vita2d_pgf_draw_text()` 解码；无需改 `text.c` / `hex.c` |
 | **版本号** | — | `main.h`、`CMakeLists.txt`、`template.xml`、`_update_release.sh` 统一升级为 2.17 |
 
 ### v2.16 汉化基础
@@ -144,7 +145,7 @@ error: too many arguments to function '(SceUID (*)(void))cur->old'; expected 0, 
 
 - 少数由第三方库直接输出的报错文本仍为英文（解压库、QR 库内部信息），这部分不走语言表
 - **中文字库 `font.pgf` 需手动放置**：为把 eboot 体积控制在 3.3MB，本版不把字库打进 VPK。若你的设备 `ux0:VitaShell/theme/<主题名>/` 下没有 `font.pgf`，中文会显示成横杠；把任意一份完整 `font.pgf`（3.2MB）复制进对应主题目录即可，简繁均正常
-- **安装限制 `0xffffffff`**：真机实测，本仓库唯一可正常安装的构建是 eboot MD5 为 `48a699296cc5...` 的版本。之后凡改动 `init.c`（内嵌字库、部署独立字库、启用系统字体中文配置）或往 VPK 里增加额外文件，重新构建出的 eboot 在 `scePromoterUtilityPromotePkgWithRif` 阶段一律返回 `0xffffffff`。已排除：版本号/同版本重装、文件名与缓存、USB 占用、param.sfo、promote 残留、`ux0:data/pkg` 残留。因此本版固定使用上述已验证构建，不改动 `init.c` 的字体逻辑
+- **安装限制 `0xffffffff`**：真机实测，本仓库唯一可正常安装的构建是 eboot MD5 为 `48a699296cc5...` 的版本。之后凡改动 `init.c`（内嵌字库、部署独立字库、启用系统字体中文配置）或往 VPK 里增加额外文件，重新构建出的 eboot 在 `scePromoterUtilityPromotePkgWithRif` 阶段一律返回 `0xffffffff`。已排除：版本号/同版本重装、文件名与缓存、USB 占用、param.sfo、promote 残留、`ux0:data/pkg` 残留。因此通过 VPK 安装时固定使用上述已验证构建。**绕过办法**：`0xffffffff` 只发生在安装器的 promote 阶段；用 USB 把 CI 产物里的 `eboot.bin` 直接覆盖到 `ux0:app/VITASHELL/eboot.bin` 不经过安装器，可正常加载新构建（含中文查看器修复与 `replace=0`），覆盖前请先备份原 eboot.bin 以便回退
 - PS TV 的 USB 挂载流程未做完整回归测试
 - 触摸相关操作建议真机验证，模拟器表现可能不同
 - 上游原版 2.16 自带的 `chinese_s.txt` 仅 193 键，缺 35 个 2.15/2.16 新增键（字体大小、触摸开关、焦点颜色、音频循环等），会回落英文；本仓库内嵌的 807 键完整表已覆盖这些键，装本 VPK 不会出现该问题。若你曾在机器上单独放过来历不明的 `chinese_s.txt`，请手动删除该文件后重启，让程序重新生成内嵌表（见第四节）
