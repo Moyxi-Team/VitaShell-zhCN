@@ -67,10 +67,8 @@ file(GLOB res_files RELATIVE
   resources/umass.skprx
   resources/default/*.png
   resources/default/*.txt
-  resources/default/*.pgf
   resources/electron/*.png
   resources/electron/*.txt
-  resources/electron/*.pgf
   resources/*.png
   resources/*.txt
   resources/*.bin

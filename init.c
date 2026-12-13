@@ -29,8 +29,6 @@
 
 INCLUDE_EXTERN_RESOURCE(chinese_s_txt);
 INCLUDE_EXTERN_RESOURCE(chinese_t_txt);
-INCLUDE_EXTERN_RESOURCE(default_font_pgf);
-INCLUDE_EXTERN_RESOURCE(electron_font_pgf);
 INCLUDE_EXTERN_RESOURCE(dutch_txt);
 INCLUDE_EXTERN_RESOURCE(english_us_txt);
 INCLUDE_EXTERN_RESOURCE(french_txt);
@@ -127,13 +125,9 @@ static DefaultFile default_files[] = {
 
   DEFAULT_FILE("ux0:VitaShell/theme/theme.txt", theme_txt, 0),
 
-  // 完整中文字库：loadTheme() 只从 ux0:VitaShell/theme/<主题名>/font.pgf 加载字体。
-  // 新装/无字库设备若找不到该文件会回退系统字体，而系统字体在非中文系统上
-  // 缺少大量汉字字形，中文会显示成横杠。这里把内嵌的完整 font.pgf 部署到
-  // Default 与 Electron 主题目录，确保仅安装 VPK 也能正常渲染中文。
-  DEFAULT_FILE("ux0:VitaShell/theme/Default/font.pgf", default_font_pgf, 1),
-  DEFAULT_FILE("ux0:VitaShell/theme/Electron/font.pgf", electron_font_pgf, 1),
-
+  // 注意：完整中文字库 font.pgf 不内嵌进 eboot（会让 eboot 从 3.3MB 膨胀到
+  // 8.6MB，导致部分设备安装报 0xffffffff）。请手动把 font.pgf 放到各主题的
+  // ux0:VitaShell/theme/<主题名>/ 目录；语言表仍由下面的 default_files 自动部署。
   DEFAULT_FILE("ux0:VitaShell/theme/Default/colors.txt", default_colors_txt, 1),
   DEFAULT_FILE("ux0:VitaShell/theme/Default/archive_icon.png", default_archive_icon_png, 1),
   DEFAULT_FILE("ux0:VitaShell/theme/Default/audio_icon.png", default_audio_icon_png, 1),
