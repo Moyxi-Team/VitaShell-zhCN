@@ -182,11 +182,15 @@ static void showBatteryInfo() {
   // Localized: fall back to English if the language entry is missing
   const char *battery_fmt = language_container[BATTERY_INFO_MSG] ?
     language_container[BATTERY_INFO_MSG] : "Battery Information:\nExists: %s\nLevel: %d%%\nCharging: %s";
-  const char *yes_text = language_container[YES] ? language_container[YES] : "Yes";
-  const char *no_text = language_container[NO] ? language_container[NO] : "No";
+  // Use battery-specific contextual wording instead of the global YES/NO.
+  // Asking "charging?" must be answered with "charging / not charging", not "yes/no".
+  const char *exists_yes = language_container[BATTERY_EXISTS_YES] ? language_container[BATTERY_EXISTS_YES] : "Present";
+  const char *exists_no = language_container[BATTERY_EXISTS_NO] ? language_container[BATTERY_EXISTS_NO] : "Absent";
+  const char *charging_yes = language_container[BATTERY_CHARGING_YES] ? language_container[BATTERY_CHARGING_YES] : "Charging";
+  const char *charging_no = language_container[BATTERY_CHARGING_NO] ? language_container[BATTERY_CHARGING_NO] : "Not charging";
 
   snprintf(message, sizeof(message), battery_fmt,
-           exists ? yes_text : no_text, percent, charging ? yes_text : no_text);
+           exists ? exists_yes : exists_no, percent, charging ? charging_yes : charging_no);
 
   initMessageDialog(SCE_MSG_DIALOG_BUTTON_TYPE_OK, message);
   setDialogStep(DIALOG_STEP_INFO);  // Set step to handle dialog properly
